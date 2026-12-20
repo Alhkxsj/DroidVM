@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ "**" ]
   workflow_dispatch:
+    inputs:
+      crosvm_run:
+        description: Successful Alhkxsj/crosvm-test development run ID
+        required: false
+        type: string
 
 concurrency:
   group: build-${{ github.ref }}
@@ -58,6 +63,22 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+
+      - name: Embed verified Android crosvm
+        if: inputs.crosvm_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.crosvm_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          repo=Alhkxsj/crosvm-test
+          gh api "repos/$repo/actions/runs/$RUN_ID" | jq -e '
+            .conclusion == "success" and .head_repository.full_name == "Alhkxsj/crosvm-test"
+            and .head_branch == "dev/gzvm-droidvm-20261219"
+            and .path == ".github/workflows/build.yml" and (.event == "push" or .event == "workflow_dispatch")'
+          gh run download "$RUN_ID" -R "$repo" -n crosvm_out -D "$RUNNER_TEMP/gzvm"
+          python3 tools/embed-gzvm.py "$RUNNER_TEMP/gzvm" app/src/main/assets/prebuilts
 
       - name: Build debug APK
         run: ./gradlew assembleDebug
