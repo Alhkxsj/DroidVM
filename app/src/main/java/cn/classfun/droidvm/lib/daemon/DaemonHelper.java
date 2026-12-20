@@ -350,7 +350,7 @@ public final class DaemonHelper {
     private static final String SET_APP = fmt("app=%s; ", escapedString(BuildConfig.APPLICATION_ID));
 
     /**
-     * Sets $pids to this package’s droidvmd processes and, for the original package, every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS).
+     * Sets $pids to the droidvmd processes for this package and, for the original package, every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS).
      * One grep over all cmdlines picks the candidates: forking tr for each of the ~1000 /proc
      * entries took about 7 s per stop or start. Neither the regex nor the case pattern matches
      * the text of this script ("[.]", and "[n]" outside the quotes), so the shell running it
