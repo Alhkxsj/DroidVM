@@ -16,6 +16,9 @@ set(JSONCPP_SOURCES
     jsoncpp/src/lib_json/json_writer.cpp
 )
 
+set_source_files_properties(console/ipc_proto.cpp PROPERTIES
+    COMPILE_DEFINITIONS "DROIDVM_DATA_PATH=\"/data/data/${DROIDVM_PACKAGE_NAME}\"")
+
 set(CONSOLE_SOURCES
     console/main.cpp
     console/command.cpp
