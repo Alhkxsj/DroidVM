@@ -83,7 +83,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "cn.classfun.droidvm"
+        applicationId = providers.gradleProperty("droidvm.applicationId").getOrElse("cn.classfun.droidvm")
         minSdk = 33
         targetSdk = 37
         versionCode = generatedVersionCode
