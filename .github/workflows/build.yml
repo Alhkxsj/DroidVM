@@ -65,10 +65,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Embed verified Android crosvm
-        if: inputs.crosvm_run != ''
+        if: github.repository == 'Alhkxsj/DroidVM' || inputs.crosvm_run != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.crosvm_run }}
+          RUN_ID: ${{ inputs.crosvm_run || '50580713339' }}
         run: |
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
@@ -78,6 +78,9 @@ jobs:
             and .head_branch == "dev/gzvm-droidvm-20261219"
             and .path == ".github/workflows/build.yml" and (.event == "push" or .event == "workflow_dispatch")'
           gh run download "$RUN_ID" -R "$repo" -n crosvm_out -D "$RUNNER_TEMP/gzvm"
+          echo "b37a56921c0a5d1bb2de2a92adf71e6252be4238abfc5b05f64700a5740d686e  $RUNNER_TEMP/gzvm/crosvm" | sha256sum -c -
+          echo 'droidvm.applicationId=cn.classfun.droidvm.gzvm' >> gradle.properties
+          sed -i 's|name="app_name">DroidVM<|name="app_name">DroidVM GZVM<|' app/src/main/res/values*/strings.xml
           python3 tools/embed-gzvm.py "$RUNNER_TEMP/gzvm" app/src/main/assets/prebuilts
 
       - name: Build debug APK
