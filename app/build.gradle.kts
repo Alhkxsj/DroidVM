@@ -90,6 +90,8 @@ android {
         versionName = generatedVersionName
         // The App and daemon embed the same creation template; no runtime asset
         // access is needed, so the existing null-Context model tests still work.
+        buildConfigField("boolean", "CROSVM_QCOW2_ZLIB",
+            providers.gradleProperty("droidvm.crosvmQcow2Zlib").orNull.toBoolean().toString())
         buildConfigField("String", "VM_DEFAULTS_JSON", groovy.json.JsonOutput.toJson(
             providers.fileContents(layout.projectDirectory.file("src/main/assets/data/vm-defaults.json")).asText.get()
         ))

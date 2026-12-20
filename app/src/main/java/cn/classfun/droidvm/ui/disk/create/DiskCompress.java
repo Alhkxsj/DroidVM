@@ -12,6 +12,7 @@ import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Set;
 
+import cn.classfun.droidvm.BuildConfig;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.store.enums.StringEnum;
 import cn.classfun.droidvm.lib.utils.ImageUtils;
@@ -21,13 +22,9 @@ public enum DiskCompress implements StringEnum {
     DEFLATE(R.string.disk_create_compress_deflate),
     ZSTD(R.string.disk_create_compress_zstd);
 
-    /**
-     * qcow2 compression the crosvm backend can read. Currently only uncompressed images boot;
-     * when crosvm grows zlib (and later zstd) support, extend this set and every consumer -
-     * the post-import optimize skip and the pre-start convert prompt - follows.
-     */
-    public static final Set<DiskCompress> CROSVM_SUPPORTED =
-        Collections.unmodifiableSet(EnumSet.of(NONE));
+    /** Advertise zlib only when the bundled engine supports compressed qcow2 reads. */
+    public static final Set<DiskCompress> CROSVM_SUPPORTED = Collections.unmodifiableSet(
+        BuildConfig.CROSVM_QCOW2_ZLIB ? EnumSet.of(NONE, DEFLATE) : EnumSet.of(NONE));
 
     private final @StringRes int stringId;
 
