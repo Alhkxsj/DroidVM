@@ -333,7 +333,7 @@ public final class DaemonHelper {
     }
 
     /**
-     * Stops every daemon, not only the one in the pid file: a reinstall leaves the previous
+     * Stops every daemon of this package, not only the one in the pid file: a reinstall leaves the previous
      * daemon running on a deleted data directory, and an update from a release before droidvmd
      * leaves its Java daemon running (see {@link #isDaemonCmdline}). Each gets SIGINT to tear its
      * networks and VMs down, SIGKILL after the grace period. Only network helpers and VMMs that
@@ -346,26 +346,32 @@ public final class DaemonHelper {
         return result.isSuccess();
     }
 
+    /** Sets $app to this build's package name, so that only its own binaries match. */
+    private static final String SET_APP = fmt("app=%s; ", escapedString(BuildConfig.APPLICATION_ID));
+
     /**
-     * Sets $pids to every droidvmd and every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS).
+     * Sets $pids to this package’s droidvmd processes and, for the original package, every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS).
      * One grep over all cmdlines picks the candidates: forking tr for each of the ~1000 /proc
      * entries took about 7 s per stop or start. Neither the regex nor the case pattern matches
      * the text of this script ("[.]", and "[n]" outside the quotes), so the shell running it
      * never qualifies.
      */
-    private static final String FIND_DAEMONS =
-        "pids=\"$(pidof droidvmd)\"; "
+    private static final String FIND_DAEMONS = SET_APP
+        + "pids=; for p in $(pidof droidvmd); do "
+        + "case \"$(readlink /proc/$p/exe)\" in */\"$app\"/bin/droidvmd|*/\"$app\"/bin/'droidvmd (deleted)') "
+        + "pids=\"$pids $p\";; esac; done; "
+        + "if [ \"$app\" = cn.classfun.droidvm ]; then "
         + "for c in $(grep -l 'cn[.]classfun[.]droidvm[.]daemon[.]Daemon' /proc/[0-9]*/cmdline 2>/dev/null); do "
         + "d=${c%/cmdline}; [ \"${d#/proc/}\" = \"$$\" ] && continue; "
         + "case \"$(tr '\\0' ' ' < $c 2>/dev/null)\" in "
-        + "*app_process*' cn.classfun.droidvm.daemon.Daemo'[n]' '*) pids=\"$pids ${d#/proc/}\";; esac; done; "
+        + "*app_process*' cn.classfun.droidvm.daemon.Daemo'[n]' '*) pids=\"$pids ${d#/proc/}\";; esac; done; fi; "
         + "alive() { for p in $pids; do [ -d /proc/$p ] && return 0; done; return 1; }; ";
 
     /** Kills network helpers from the app's bin/ whose daemon is gone (parent is init). */
     private static final String KILL_ORPHAN_HELPERS =
         "for p in $(pidof pbridge netbox bridgedhcp gvswitch); do "
         + "[ \"$(awk '/^PPid/{print $2}' /proc/$p/status)\" = 1 ] || continue; "
-        + "case \"$(readlink /proc/$p/exe)\" in *cn.classfun.droidvm*/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; ";
+        + "case \"$(readlink /proc/$p/exe)\" in */\"$app\"/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; ";
 
     /** SIGINT every daemon found, wait up to 30 s, then SIGKILL the survivors by pid. */
     private static final String SIGNAL_DAEMONS =
@@ -379,9 +385,6 @@ public final class DaemonHelper {
         "stale=; for p in $pids; do "
         + "case \"$(ls -l /proc/$p/fd 2>/dev/null)\" in *'run/droidvmd.lock (deleted)'*) echo \"stale $p\"; stale=\"$stale $p\";; esac; done; "
         + "pids=\"$stale\"; ";
-
-    /** Sets $app to this build's package name, so that only its own binaries match. */
-    private static final String SET_APP = fmt("app=%s; ", escapedString(BuildConfig.APPLICATION_ID));
 
     /**
      * SIGTERM, then SIGKILL after 5 s, the VMMs run from the app's own bin/ or usr/bin/ whose
@@ -407,7 +410,7 @@ public final class DaemonHelper {
      * stopped normally tore its VMs down itself and leaves no orphan to match.
      */
     private static final String STOP_ALL = FIND_DAEMONS + SIGNAL_DAEMONS + KILL_ORPHAN_HELPERS
-        + SET_APP + KILL_ORPHAN_VMMS + NONE_ALIVE;
+        + KILL_ORPHAN_VMMS + NONE_ALIVE;
 
     /**
      * A stale daemon gets SIGINT first: no new daemon exists yet, so it can still stop its VMs
@@ -416,7 +419,7 @@ public final class DaemonHelper {
      * left behind are killed. Declared after SET_APP, which is not a compile-time constant.
      */
     private static final String KILL_STALE = FIND_DAEMONS + SELECT_DELETED_LOCK_HOLDERS + SIGNAL_DAEMONS
-        + KILL_ORPHAN_HELPERS + SET_APP + KILL_ORPHAN_VMMS + ALWAYS_SUCCEED;
+        + KILL_ORPHAN_HELPERS + KILL_ORPHAN_VMMS + ALWAYS_SUCCEED;
 
     /**
      * Networks running before a restart are started again, not only auto-up ones. Fails without
