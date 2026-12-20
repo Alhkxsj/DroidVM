@@ -7,11 +7,12 @@ import sys
 import tarfile
 
 src, assets = map(Path, sys.argv[1:])
-expected = '396c0e8b99b28cda0e1f942cf782938c6fcec7cb'
+expected = '013a933564bf12409c6e567b9d6ddf4f605104ed'
 if (src / 'source.txt').read_text().strip() != expected:
     sys.exit('Unexpected crosvm source revision')
 binary = (src / 'crosvm').read_bytes()
 if (binary[:6] != b'\x7fELF\x02\x01' or binary[18:20] != b'\xb7\0'
+        or b'GZVM_IDLE_AP_MS' not in binary
         or b'GZVM_PHONE_PLACEMENT' not in binary or b'/system/bin/linker64' not in binary):
     sys.exit('Expected a Bionic AArch64 build with phone placement')
 manifest = assets / 'prebuilt-arm64-v8a.json'
