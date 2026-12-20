@@ -357,7 +357,7 @@ public final class DaemonHelper {
      * never qualifies.
      */
     private static final String FIND_DAEMONS = SET_APP
-        + "pids=; for p in $(pidof droidvmd); do "
+        + "pids=; for p in $(pidof droidvmd); do " // concat-ok
         + "case \"$(readlink /proc/$p/exe)\" in */\"$app\"/bin/droidvmd|*/\"$app\"/bin/'droidvmd (deleted)') "
         + "pids=\"$pids $p\";; esac; done; "
         + "if [ \"$app\" = cn.classfun.droidvm ]; then "
